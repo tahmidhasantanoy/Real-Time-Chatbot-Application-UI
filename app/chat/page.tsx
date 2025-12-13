@@ -12,6 +12,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<any[]>([]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState("");
+  const [privateChatId, setPrivateChatId] = useState("");
 
   const socketRef = useRef<any>(null);
 
@@ -101,15 +102,39 @@ export default function ChatPage() {
       );
     });
 
-
     setTimeout(() => {
       if (!acked) fetchHistory();
     }, 2000);
   };
 
+  const handleGoToPrivateChat = () => {
+    const id = privateChatId.trim();
+    if (!id) return alert("Please enter a User ID.");
+
+    router.push(`/chat/${id}`);
+  };
+
   return (
     <div className="max-w-xl mx-auto mt-10 bg-white shadow rounded-xl p-5">
-      <h1 className="text-xl text-black font-bold mb-3">Global Chat</h1>
+      <div className="flex justify-between">
+        <h1 className="text-xl text-black font-bold mb-3">Global Chat</h1>
+        <div className="flex gap-0.5">
+          <input
+            className="text-stone-700 px-2 rounded-xl"
+            type="text"
+            placeholder="Enter userId"
+            value={privateChatId}
+            onChange={(e) => setPrivateChatId(e.target.value)}
+          />
+          <button
+            className="text-white bg-gray-800 py-1 px-2 rounded-xl"
+            type="button"
+            onClick={handleGoToPrivateChat}
+          >
+            Go{" "}
+          </button>
+        </div>
+      </div>
 
       <div className="h-96 overflow-y-auto border p-3 mb-3 space-y-2 bg-gray-50">
         {messages.map((m, i) => (

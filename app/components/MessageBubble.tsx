@@ -9,7 +9,7 @@ export default function MessageBubble({ own, content }: x) {
     <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
       <div
         className={`px-3 py-2 rounded-xl max-w-xs ${
-          own ? "bg-blue-500 text-white" : "bg-gray-300"
+          own ? "bg-blue-500 text-white" : "bg-stone-400"
         }`}
       >
         {content}
