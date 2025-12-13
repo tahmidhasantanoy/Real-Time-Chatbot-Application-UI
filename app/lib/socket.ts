@@ -18,7 +18,6 @@ export function getSocket() {
     timeout: 20000,
     upgrade: true,
     forceNew: true,
-    // path: "/socket.io", // only if server uses a custom path
   });
 
   return socket;

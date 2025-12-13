@@ -38,7 +38,6 @@ export default function ChatPage() {
     socketRef.current.on("connect", () => {
       console.log("Connected socket", socketRef.current.id);
     });
-    // This message confirm the connection.
 
     socketRef.current.on("connect_error", (err: any) =>
       console.error("socket connect_error:", err)
@@ -58,11 +57,9 @@ export default function ChatPage() {
         setTyping(payload.from + " typing...");
         setTimeout(() => setTyping(""), 1000);
       }
-      // Consider using a clearTimeout for a more robust debounce
       setTimeout(() => setTyping(""), 1000);
     });
 
-    // The function is now defined and accessible here
     fetchHistory();
 
     return () => socketRef.current.disconnect();

@@ -23,7 +23,6 @@ export default function RegisterPage() {
 
   const onSubmit: SubmitHandler<IRegisterForm> = async (data) => {
     try {
-      console.log(data);
       const res = await API.post("/auth/register", data);
 
       if (res?.data?.success == true) {

@@ -60,11 +60,11 @@ export default function PrivateChatPage() {
 
     const payload = { content: input, receiverId: otherId };
 
-    // optimistic UI (optional)
+    // optimistic UI
     const tempId = "tmp-" + Date.now();
     const localMsg = {
       tempId,
-      sender: /* your current user id or "you" */ "you",
+      sender:"you",
       receiver: otherId,
       content: input,
       createdAt: new Date().toISOString(),
@@ -73,30 +73,23 @@ export default function PrivateChatPage() {
     setInput("");
 
     if (!socketRef.current || !socketRef.current.connected) {
-      // fallback if socket disconnected
       fetchHistory();
       return;
     }
 
-    // emit with ack: server returns saved message -> replace optimistic item
     let acked = false;
-    // console.log(otherId, "Private msg"); // got it
     socketRef.current.emit("send_message", payload, (serverMsg: any) => {
       acked = true;
       if (!serverMsg) {
-        // server errored: refresh
         fetchHistory();
         return;
       }
 
-      // replace optimistic temporary message with the serverMsg (or append if not found)
       setMessages((prev) =>
         prev.map((m) => (m.tempId && m.tempId === tempId ? serverMsg : m))
       );
     });
 
-    // setInput("");
-    // safety: if no ack within 3s request fresh history
     setTimeout(() => {
       if (!acked) fetchHistory();
     }, 3000);
