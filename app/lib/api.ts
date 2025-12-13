@@ -6,7 +6,9 @@ export const API = axios.create({
 
 // attach token automatically
 API.interceptors.request.use((config) => {
-  const accessToken = localStorage.getItem("access-token");
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  try {
+    const accessToken = localStorage.getItem("access-token");
+    if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  } catch (error) {}
   return config;
 });

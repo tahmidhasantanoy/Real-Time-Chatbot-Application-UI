@@ -15,13 +15,36 @@ export default function PrivateChatPage() {
   const [input, setInput] = useState("");
   const socketRef = useRef<any>(null);
 
+  const fetchHistory = async () => {
+    try {
+      const res = await API.get(`/chat/private/${otherId}`);
+      setMessages(res.data.data.reverse());
+    } catch (err: any) {
+      console.error(err?.response?.data || err.message || err);
+    }
+  };
+
   useEffect(() => {
     const token = localStorage.getItem("access-token");
     if (!token) return router.push("/login");
 
     socketRef.current = getSocket();
 
-    socketRef.current.on("message_received", (msg) => {
+    socketRef.current.onAny((event: string, ...args: any[]) => {
+      console.log("socket event:", event, args);
+    });
+    socketRef.current.on("connect", () =>
+      console.log("socket connected:", socketRef.current.id)
+    );
+    socketRef.current.on("connect_error", (err: any) =>
+      console.error("socket connect_error:", err)
+    );
+    socketRef.current.on("disconnect", (reason: any) =>
+      console.warn("socket disconnected:", reason)
+    );
+
+    socketRef.current.on("message_received", (msg: any) => {
+      if (!msg) return;
       if (msg.sender === otherId || msg.receiver === otherId) {
         setMessages((prev) => [...prev, msg]);
       }
@@ -32,20 +55,51 @@ export default function PrivateChatPage() {
     return () => socketRef.current.disconnect();
   }, [otherId]);
 
-  const fetchHistory = async () => {
-    const res = await API.get(`/chat/private/${otherId}`);
-    setMessages(res.data.data.reverse());
-  };
-
   const sendMessage = () => {
     if (!input.trim()) return;
 
-    socketRef.current.emit("send_message", {
+    const payload = { content: input, receiverId: otherId };
+
+    // optimistic UI (optional)
+    const tempId = "tmp-" + Date.now();
+    const localMsg = {
+      tempId,
+      sender: /* your current user id or "you" */ "you",
+      receiver: otherId,
       content: input,
-      receiverId: otherId,
+      createdAt: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, localMsg]);
+    setInput("");
+
+    if (!socketRef.current || !socketRef.current.connected) {
+      // fallback if socket disconnected
+      fetchHistory();
+      return;
+    }
+
+    // emit with ack: server returns saved message -> replace optimistic item
+    let acked = false;
+    // console.log(otherId, "Private msg"); // got it
+    socketRef.current.emit("send_message", payload, (serverMsg: any) => {
+      acked = true;
+      if (!serverMsg) {
+        // server errored: refresh
+        fetchHistory();
+        return;
+      }
+
+      // replace optimistic temporary message with the serverMsg (or append if not found)
+      setMessages((prev) =>
+        prev.map((m) => (m.tempId && m.tempId === tempId ? serverMsg : m))
+      );
     });
 
-    setInput("");
+    // setInput("");
+    // safety: if no ack within 3s request fresh history
+    setTimeout(() => {
+      if (!acked) fetchHistory();
+    }, 3000);
   };
 
   return (
